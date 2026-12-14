@@ -44,13 +44,12 @@ use Wikimedia\Stats\StatsFactory;
 class LoginNotify implements LoggerAwareInterface {
 
 	public const CONSTRUCTOR_OPTIONS = [
+		'LoginNotifyEnabledNotifications',
 		'LoginNotifyAttemptsKnownIP',
 		'LoginNotifyAttemptsNewIP',
 		'LoginNotifyCacheLoginIPExpiry',
-		'LoginNotifyCheckKnownIPs',
 		'LoginNotifyCookieDomain',
 		'LoginNotifyCookieExpire',
-		'LoginNotifyEnableOnSuccess',
 		'LoginNotifyExpiryKnownIP',
 		'LoginNotifyExpiryNewIP',
 		'LoginNotifyMaxCookieRecords',
@@ -75,6 +74,7 @@ class LoginNotify implements LoggerAwareInterface {
 	public const USER_NO_INFO = 'no info';
 
 	private readonly ServiceOptions $config;
+	private readonly array $enabledNotifications;
 	/** @var string Salt for cookie hash. DON'T USE DIRECTLY, use getSalt() */
 	private $salt;
 	/** @var string */
@@ -101,6 +101,7 @@ class LoginNotify implements LoggerAwareInterface {
 		private readonly AuthManager $authManager
 	) {
 		$this->config = $options;
+		$this->enabledNotifications = $this->config->get( 'LoginNotifyEnabledNotifications' );
 
 		if ( $this->config->get( 'LoginNotifySecretKey' ) !== null ) {
 			$this->secret = $this->config->get( 'LoginNotifySecretKey' );
@@ -471,7 +472,7 @@ class LoginNotify implements LoggerAwareInterface {
 	private function checkUserAllWikis( User $user, $subnet ) {
 		Assert::parameter( $user->isRegistered(), '$user', 'User must be logged in' );
 
-		if ( !$this->config->get( 'LoginNotifyCheckKnownIPs' )
+		if ( !$this->enabledNotifications['login-fail-known']
 			|| !$this->isCheckUserInstalled()
 		) {
 			// CheckUser checks disabled.
@@ -1009,6 +1010,9 @@ class LoginNotify implements LoggerAwareInterface {
 	 * @param User $user
 	 */
 	private function recordLoginFailureFromUnknownSystem( User $user ) {
+		if ( !$this->enabledNotifications['login-fail-new'] ) {
+			return;
+		}
 		$key = $this->getKey( $user, 'new' );
 		$count = $this->checkAndIncKey(
 			$key,
@@ -1042,6 +1046,9 @@ class LoginNotify implements LoggerAwareInterface {
 	 * @param User $user
 	 */
 	private function recordLoginFailureFromKnownSystem( User $user ) {
+		if ( !$this->enabledNotifications['login-fail-known'] ) {
+			return;
+		}
 		$key = $this->getKey( $user, 'known' );
 		$count = $this->checkAndIncKey(
 			$key,
@@ -1128,6 +1135,11 @@ class LoginNotify implements LoggerAwareInterface {
 	 * @param User $user User in question
 	 */
 	public function recordFailure( User $user ) {
+		// If no failure notifications are enabled, do not record
+		if ( !$this->enabledNotifications['login-fail-new'] && !$this->enabledNotifications['login-fail-known'] ) {
+			return;
+		}
+
 		if ( $user->isAnon() ) {
 			// Login failed because user doesn't exist
 			// skip this user.
@@ -1187,7 +1199,7 @@ class LoginNotify implements LoggerAwareInterface {
 	 * @param User $user User account in question.
 	 */
 	public function sendSuccessNotice( User $user ) {
-		if ( !$this->config->get( 'LoginNotifyEnableOnSuccess' ) ) {
+		if ( !$this->enabledNotifications['login-success'] ) {
 			return;
 		}
 		$result = $this->isKnownSystemFast( $user, $user->getRequest() );

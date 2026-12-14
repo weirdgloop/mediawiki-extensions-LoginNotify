@@ -31,12 +31,15 @@ class LoginNotifyTest extends MediaWikiIntegrationTestCase {
 	public function setUpLoginNotify( $configValues = [] ) {
 		$day = 86400;
 		$config = new HashConfig( $configValues + [
+			"LoginNotifyEnabledNotifications" => [
+				"login-fail-new" => true,
+				"login-fail-known" => true,
+				"login-success" => true,
+			],
 			"LoginNotifyAttemptsKnownIP" => 15,
 			"LoginNotifyExpiryKnownIP" => 7 * $day,
 			"LoginNotifyAttemptsNewIP" => 5,
 			"LoginNotifyExpiryNewIP" => 14 * $day,
-			"LoginNotifyCheckKnownIPs" => true,
-			"LoginNotifyEnableOnSuccess" => true,
 			"LoginNotifySecretKey" => "Secret Stuff!",
 			"SecretKey" => "",
 			"LoginNotifyCookieExpire" => 180 * $day,
