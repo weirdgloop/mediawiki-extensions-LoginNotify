@@ -29,7 +29,7 @@ class EchoHooks implements
 		array &$notificationCategories,
 		array &$icons
 	) {
-		global $wgLoginNotifyEnableOnSuccess, $wgNotifyTypeAvailabilityByCategory;
+		global $wgLoginNotifyEnabledNotifications, $wgNotifyTypeAvailabilityByCategory;
 
 		$icons['LoginNotify-user-avatar'] = [
 			'path' => 'LoginNotify/UserAvatar.svg'
@@ -38,6 +38,10 @@ class EchoHooks implements
 		$notificationCategories['login-fail'] = [
 			'priority' => 7,
 			'tooltip' => 'echo-pref-tooltip-login-fail',
+			// If there are no enabled failed attempt notifications, hide the category from preferences.
+			// We could just not register the event types, but it would break existing notifications.
+			'no-dismiss' => ( $wgLoginNotifyEnabledNotifications['login-fail-new'] ||
+				$wgLoginNotifyEnabledNotifications['login-fail-known'] ) ? [] : [ 'all' ]
 		];
 
 		$loginBase = [
@@ -63,19 +67,19 @@ class EchoHooks implements
 				'expandable' => false
 			]
 		] + $loginBase;
-		if ( $wgLoginNotifyEnableOnSuccess ) {
-			$notificationCategories['login-success'] = [
-				'priority' => 7,
-				'tooltip' => 'echo-pref-tooltip-login-success',
-			];
-			$notifications['login-success'] = [
-				'category' => 'login-success',
-			] + $loginBase;
-			$wgNotifyTypeAvailabilityByCategory['login-success'] = [
-				'web' => false,
-				'email' => true,
-			];
-		}
+
+		$notificationCategories['login-success'] = [
+			'priority' => 7,
+			'tooltip' => 'echo-pref-tooltip-login-success',
+			'no-dismiss' => $wgLoginNotifyEnabledNotifications['login-success'] ? [] : [ 'all' ]
+		];
+		$notifications['login-success'] = [
+			'category' => 'login-success',
+		] + $loginBase;
+		$wgNotifyTypeAvailabilityByCategory['login-success'] = [
+			'web' => false,
+			'email' => true,
+		];
 	}
 
 	/**
